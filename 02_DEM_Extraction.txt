@@ -1,0 +1,74 @@
+var studyArea = 'projects/dissertation-499607/assets/studyarea';
+var exportFolder = 'Bdi_LTB_LULC_Drivers';
+var exportScale = 30;
+var exportCRS = 'EPSG:32735'
+var roi = ee.FeatureCollection(studyArea).geometry();
+Map.centerObject(roi, 8);
+
+var dem = ee.Image('USGS/SRTMGL1_003')
+  .select('elevation')
+  .rename('dem')
+  .clip(roi);
+
+var visParams = {
+  min: 700,
+  max: 2900,
+  palette: ['006400', '7FFF00', 'FFFF00', 'FFA500', 'A52A2A', 'FFFFFF']
+};
+
+Map.addLayer(dem, visParams, 'DEM - SRTM 30m');
+
+print('DEM:', dem);
+print('Native projection:', dem.projection());
+
+print(
+  'Elevation statistics (m):',
+  dem.reduceRegion({
+    reducer: ee.Reducer.minMax(),
+    geometry: roi,
+    scale: 30,
+    maxPixels: 1e13
+  })
+);
+
+Export.image.toDrive({
+  image: dem,
+  description: 'LTB_DEM_30m',
+  folder: exportFolder,
+  fileNamePrefix: 'LTB_DEM_30m',
+  region: roi,
+  scale: exportScale,
+  crs: exportCRS,
+  maxPixels: 1e13,
+  fileFormat: 'GeoTIFF'
+});
+
+var legend = ui.Panel({style: {position: 'bottom-left', padding: '8px 15px'}});
+legend.add(ui.Label('Elevation (m)', {fontWeight: 'bold', fontSize: '14px', margin: '0 0 6px 0'}));
+
+var gradientBar = ui.Thumbnail({
+  image: ee.Image.pixelLonLat().select(0),
+  params: {
+    bbox: [0, 0, 1, 1],
+    dimensions: '150x10',
+    format: 'png',
+    min: 0,
+    max: 1,
+    palette: visParams.palette
+  },
+  style: {stretch: 'horizontal', margin: '0 0 4px 0'}
+});
+legend.add(gradientBar);
+
+var labels = ui.Panel({
+  widgets: [
+    ui.Label(visParams.min.toString(), {margin: '0 0 0 0', fontSize: '11px'}),
+    ui.Label(visParams.max.toString(), {margin: '0 0 0 0', fontSize: '11px', textAlign: 'right', stretch: 'horizontal'})
+  ],
+  layout: ui.Panel.Layout.Flow('horizontal')
+});
+legend.add(labels);
+
+Map.add(legend);
+
+print('Dataset information: https://developers.google.com/earth-engine/datasets/catalog/USGS_SRTMGL1_003');

@@ -1,0 +1,33 @@
+var studyArea = 'projects/dissertation-499607/assets/studyarea';
+var exportFolder = 'Bdi_LTB_LULC_Drivers';
+var exportScale = 100;
+var exportCRS = 'EPSG:32735'
+var roi = ee.FeatureCollection(studyArea).geometry();
+Map.centerObject(roi, 8);
+
+var pop2000 = ee.ImageCollection('WorldPop/GP/100m/pop')
+  .filter(ee.Filter.eq('year', 2000))
+  .select('population')
+  .mosaic()
+  .clip(roi)
+  .rename('Population_2000');
+
+Map.addLayer(roi, {color: 'red'}, 'Study Area');
+Map.addLayer(pop2000, {
+  min: 0, 
+  max: 250, 
+  palette: ['#FFF7BC','#C7E9B4','#4CD137','#41B6C4','#225EA8','#081D58']
+}, 'Population 2000');
+
+Export.image.toDrive({
+  image: pop2000,
+  description: 'LTB_PopDensity_2000',
+  folder: exportFolder,
+  fileNamePrefix: 'LTB_PopDensity_2000',
+  region: roi,
+  scale: exportScale,
+  crs: exportCRS,
+  maxPixels: 1e13
+});
+
+print('Dataset information: https://developers.google.com/earth-engine/datasets/catalog/WorldPop_GP_100m_pop');

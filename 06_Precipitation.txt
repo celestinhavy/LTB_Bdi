@@ -1,0 +1,44 @@
+var studyArea = 'projects/dissertation-499607/assets/studyarea';
+var exportFolder = 'Bdi_LTB_LULC_Drivers';
+var exportScale = 4000;
+var exportCRS = 'EPSG:32735'
+var roi = ee.FeatureCollection(studyArea).geometry();
+Map.centerObject(roi, 8);
+
+Map.addLayer(roi, {color: 'red'}, 'Study Area');
+
+var terraclimate = ee.ImageCollection("IDAHO_EPSCOR/TERRACLIMATE")
+  .filterBounds(roi)
+  .filterDate('2000-01-01', '2020-12-31');
+
+var annualCollection = ee.ImageCollection.fromImages(
+  ee.List.sequence(2000, 2020).map(function(year) {
+    return terraclimate
+      .filter(ee.Filter.calendarRange(year, year, 'year'))
+      .select('pr')
+      .sum()
+      .rename('ppt')
+      .set('year', year);
+  })
+);
+
+var meanPPT = annualCollection.mean().clip(roi).rename('Annual_Mean_Precipitation');
+
+Map.addLayer(meanPPT, {
+  min: 800, 
+  max: 1800,
+  palette: ['#ffffcc','#c7e9b4','#7fcdbb','#41b6c4','#2c7fb8','#253494']
+}, 'Annual Mean Precipitation');
+
+Export.image.toDrive({
+  image: meanPPT,
+  description: 'Annual_Mean_Precipitation_2000_2020',
+  folder: exportFolder,
+  fileNamePrefix: 'AnnualMeanPrecipitation_2000_2020',
+  region: roi,
+  scale: exportScale,
+  crs: exportCRS,
+  maxPixels: 1e13
+});
+
+print('Dataset information: https://developers.google.com/earth-engine/datasets/catalog/IDAHO_EPSCOR_TERRACLIMATE');

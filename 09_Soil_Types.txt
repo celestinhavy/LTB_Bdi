@@ -1,0 +1,26 @@
+var studyArea = 'projects/dissertation-499607/assets/studyarea';
+var exportFolder = 'Bdi_LTB_LULC_Drivers';
+var roi = ee.FeatureCollection(studyArea).geometry();
+Map.centerObject(roi, 8);
+Map.addLayer(roi, {color: 'Black'}, 'Study Area');
+
+var hwsd = ee.Image('projects/sat-io/open-datasets/FAO/HWSD_V2_SMU').clip(roi);
+
+print('Band names:', hwsd.bandNames());
+
+Map.addLayer(hwsd.select('BULK_DENSITY'), {
+  min: 1.0,
+  max: 1.8,
+  palette: ['#fff7bc', '#c7e9b4', '#7fcdbb', '#41b6c4', '#2c7fb8', '#253494']
+}, 'Bulk Density');
+
+Export.image.toDrive({
+  image: hwsd,
+  description: 'LTB_Soil_HWSD_AllBands',
+  folder: exportFolder,
+  fileNamePrefix: 'LTB_Soil_HWSD',
+  region: roi,
+  scale: 1000,
+  crs: ee.Projection('EPSG:102022'),
+  maxPixels: 1e13
+});

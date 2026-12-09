@@ -1,0 +1,25 @@
+var studyArea = 'projects/dissertation-499607/assets/studyarea';
+var exportFolder = 'Bdi_LTB_LULC_Drivers';
+var roi = ee.FeatureCollection(studyArea).geometry();
+Map.centerObject(roi, 8);
+Map.addLayer(roi, {color: 'black'}, 'Study Area');
+
+var permanentWater = ee.Image('JRC/GSW1_4/GlobalSurfaceWater')
+  .select('seasonality')
+  .eq(12)
+  .selfMask()
+  .clip(roi)
+  .rename('Permanent_Water');
+
+Map.addLayer(permanentWater, {palette: ['#0000FF']}, 'Permanent Water');
+
+Export.image.toDrive({
+  image: permanentWater,
+  description: 'LTB_Permanent_Water',
+  folder: exportFolder,
+  fileNamePrefix: 'LTB_PermanentWaterBodies',
+  region: roi,
+  scale: 30,
+  crs: ee.Projection('EPSG:102022'),
+  maxPixels: 1e13
+});

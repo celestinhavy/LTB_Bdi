@@ -1,0 +1,31 @@
+var studyArea = 'projects/dissertation-499607/assets/studyarea';
+var exportFolder = 'Bdi_LTB_LULC_Drivers';
+var roi = ee.FeatureCollection(studyArea).geometry();
+Map.centerObject(roi, 8);
+Map.addLayer(roi, {color: 'black'}, 'Study Area');
+
+var roads = ee.FeatureCollection('projects/sat-io/open-datasets/GRIP4/Africa')
+  .filterBounds(roi);
+
+var roadsLines = roads.map(function(feature) {
+  return feature.set(
+    'geometry_type',
+    feature.geometry().type()
+  );
+}).filter(
+  ee.Filter.eq('geometry_type', 'LineString')
+);
+
+Map.addLayer(roadsLines, {color: 'orange'}, 'Roads');
+
+print('Road features:', roadsLines.size());
+
+Export.table.toDrive({
+  collection: roadsLines,
+  description: 'Bdi_LTB_Roads_Lines',
+  folder: exportFolder,
+  fileNamePrefix: 'Bdi_LTB_Roads_Lines',
+  fileFormat: 'SHP'
+});
+
+print('Dataset information: https://gee-community-catalog.org/projects/grip4/');
